@@ -21,18 +21,28 @@ import './tasks/wtari-upgrade'
 // //
 // // If you prefer using a mnemonic, set a MNEMONIC environment variable
 // // to a valid mnemonic
-const MNEMONIC = process.env.MNEMONIC
+const trimEnv = (value?: string): string | undefined => {
+    const trimmed = value?.trim()
+    return trimmed ? trimmed : undefined
+}
+
+const MNEMONIC = trimEnv(process.env.MNEMONIC)
 
 // If you prefer to be authenticated using a private key, set a PRIVATE_KEY environment variable
-const PRIVATE_KEY = process.env.PRIVATE_KEY
+const PRIVATE_KEY = trimEnv(process.env.PRIVATE_KEY)
 
-const accounts: HttpNetworkAccountsUserConfig | undefined = MNEMONIC
-    ? { mnemonic: MNEMONIC }
-    : PRIVATE_KEY
-      ? [PRIVATE_KEY]
-      : undefined
+const KMS_KEY_ID = trimEnv(process.env.KMS_KEY_ID)
 
-if (accounts == null) {
+// Never attach local accounts simultaneously when KMS_KEY_ID is configured
+const accounts: HttpNetworkAccountsUserConfig | undefined = KMS_KEY_ID
+    ? undefined
+    : MNEMONIC
+      ? { mnemonic: MNEMONIC }
+      : PRIVATE_KEY
+        ? [PRIVATE_KEY]
+        : undefined
+
+if (accounts == null && KMS_KEY_ID == null) {
     console.warn(
         'Could not find MNEMONIC or PRIVATE_KEY environment variables. It will not be possible to execute transactions in your example.'
     )
@@ -42,20 +52,21 @@ const networks: NetworksUserConfig = {
     /** @dev If using 'KMS_KEY_ID' for safety remove/comment 'PRIVATE_KEY' variable from .env file */
     mainnet: {
         eid: EndpointId.ETHEREUM_MAINNET,
-        url: process.env.MAINNET_RPC_URL || '',
-        kmsKeyId: process.env.KMS_KEY_ID,
+        url: trimEnv(process.env.MAINNET_RPC_URL) || '',
+        kmsKeyId: KMS_KEY_ID,
     },
     'sepolia-testnet': {
         eid: EndpointId.SEPOLIA_V2_TESTNET,
-        url: process.env.SEPOLIA_RPC_URL || 'https://1rpc.io/sepolia',
+        url: trimEnv(process.env.SEPOLIA_RPC_URL) || 'https://1rpc.io/sepolia',
         // The SEC-65 redeploy uses a throwaway MNEMONIC deployer (GUIDE.md).
         accounts,
-        kmsKeyId: process.env.KMS_KEY_ID,
+        kmsKeyId: KMS_KEY_ID,
     },
     'base-sepolia-testnet': {
         eid: EndpointId.BASESEP_V2_TESTNET,
-        url: process.env.BASE_SEPOLIA_RPC_URL || 'https://sepolia.base.org',
+        url: trimEnv(process.env.BASE_SEPOLIA_RPC_URL) || 'https://sepolia.base.org',
         accounts,
+        kmsKeyId: KMS_KEY_ID,
     },
     // 'optimism-testnet': {
     //     eid: EndpointId.OPTSEP_V2_TESTNET,
@@ -85,9 +96,9 @@ for (const [, wtari] of listWtariConfigs()) {
     if (!networks[wtari.network.name]) {
         networks[wtari.network.name] = {
             eid: wtari.network.eid as EndpointId,
-            url: process.env[wtari.network.rpcUrlEnv] || wtari.network.defaultRpcUrl,
-            accounts,
-            kmsKeyId: process.env.KMS_KEY_ID,
+            url: trimEnv(process.env[wtari.network.rpcUrlEnv]) || wtari.network.defaultRpcUrl,
+            ...(wtari.production ? {} : { accounts }),
+            kmsKeyId: KMS_KEY_ID,
         }
     }
 }
@@ -118,7 +129,7 @@ const config: HardhatUserConfig & { etherscan: { apiKey?: string } } = {
         target: 'ethers-v5',
     },
     etherscan: {
-        apiKey: process.env.ETHERSCAN_API_KEY,
+        apiKey: trimEnv(process.env.ETHERSCAN_API_KEY),
     },
     namedAccounts: {
         deployer: {

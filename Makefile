@@ -25,15 +25,15 @@ anvil:; anvil -m 'test test test test test test test test test test test junk' -
 NETWORK_ARGS:= --rpc-url http://localhost:8545 --broadcast
 
 ifeq ($(findstring --network sepolia,$(ARGS)),--network sepolia)
-	NETWORK_ARGS:= --rpc-url $(SEPOLIA_RPC_URL) --broadcast --verify --etherscan-api-key $(ETHERSCAN_API_KEY) -vvvv
+	NETWORK_ARGS:= --rpc-url $(SEPOLIA_RPC_URL) --broadcast -vvvv
 endif
 
 ifeq ($(findstring --network base_sepolia,$(ARGS)),--network base_sepolia)
-	NETWORK_ARGS:= --rpc-url $(BASE_SEPOLIA_RPC_URL) --broadcast --verify --etherscan-api-key $(ETHERSCAN_API_KEY) -vvvv
+	NETWORK_ARGS:= --rpc-url $(BASE_SEPOLIA_RPC_URL) --broadcast -vvvv
 endif
 
 call:
-	@forge script scripts/solidity/Interactions.s.sol:CallProxy $(NETWORK_ARGS)
+	@forge script scripts/solidity/Interactions.s.sol:CallProxy $(filter-out --broadcast,$(NETWORK_ARGS))
 
 setPeer:
 	@forge script scripts/solidity/Interactions.s.sol:SetPeer $(NETWORK_ARGS)

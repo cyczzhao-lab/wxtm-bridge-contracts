@@ -28,7 +28,8 @@ export type WxtmChain = 1 | 11155111
 export function getDeployments(chainId: WxtmChain): Deployments
 export function getDeployments(chainId: number): Partial<Deployments>
 export function getDeployments(chainId: number): Partial<Deployments> {
-    const dep = allDeployments[chainId] ?? {}
+    const key = typeof chainId === 'number' && Number.isSafeInteger(chainId) && chainId > 0 ? String(chainId) : ''
+    const dep = key && Object.prototype.hasOwnProperty.call(allDeployments, key) ? (allDeployments[key] ?? {}) : {}
 
     return {
         wXTM: dep.wXTM as WagmiAddress,
@@ -45,8 +46,10 @@ export function getDeployments(chainId: number): Partial<Deployments> {
 export function getWtariChains(): number[] {
     const chains: number[] = []
     for (const chainId of Object.keys(allDeployments)) {
-        if (allDeployments[chainId]?.wTARI) {
-            chains.push(Number(chainId))
+        if (!/^[1-9]\d*$/.test(chainId)) continue
+        const parsed = Number(chainId)
+        if (Number.isSafeInteger(parsed) && allDeployments[chainId]?.wTARI) {
+            chains.push(parsed)
         }
     }
     return chains

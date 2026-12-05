@@ -3,6 +3,10 @@ cache
 dist
 node_modules
 out
+typechain
+wxtm-bridge-contracts-typechain/typechain
+wxtm-bridge-contracts-typechain/**/*.js
+wxtm-bridge-contracts-typechain/**/*.d.ts
 *.log
 *.sol
 *.yaml

@@ -9,5 +9,5 @@
     "resolveJsonModule": true,
     "declaration": true
   },
-  "include": ["config/**/*", "typechain/**/*", "index.ts", "deployments"]
+  "include": ["utils/**/*", "typechain/**/*", "index.ts", "deployments"]
 }
